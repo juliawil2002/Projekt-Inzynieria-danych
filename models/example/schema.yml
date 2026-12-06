@@ -1,21 +1,106 @@
-
 version: 2
 
 models:
-    - name: my_first_dbt_model
-      description: "A starter dbt model"
-      columns:
-          - name: id
-            description: "The primary key for this table"
-            tests:
-                - unique
-                - not_null
+  - name: trf_orders_scd1
+    description: "Ostatnia wersja każdego zamówienia (SCD typu 1) na podstawie order_purchase_timestamp."
+    columns:
+      - name: order_id
+        description: "Unikalny identyfikator zamówienia (klucz biznesowy)."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Identyfikator klienta składającego zamówienie."
+        data_tests:
+          - not_null
+      - name: order_status
+        description: "Status zamówienia (np. delivered, shipped, canceled)."
+      - name: order_purchase_timestamp
+        description: "Data i czas złożenia zamówienia."
+      - name: order_approved_at
+        description: "Data i czas zatwierdzenia płatności za zamówienie."
+      - name: order_delivered_carrier_date
+        description: "Data przekazania przesyłki przewoźnikowi."
+      - name: order_delivered_customer_date
+        description: "Data doręczenia przesyłki klientowi."
+      - name: order_estimated_delivery_date
+        description: "Przewidywana data dostawy zamówienia."
 
-    - name: my_second_dbt_model
-      description: "A starter dbt model"
-      columns:
-          - name: id
-            description: "The primary key for this table"
-            tests:
-                - unique
-                - not_null
+  - name: trf_orders_scd2
+    description: "Historia zmian zamówień w ujęciu dziennym (SCD typu 2) z kluczem zastępczym order_sk."
+    columns:
+      - name: order_sk
+        description: "Klucz zastępczy (surrogate key) generowany jako MD5 z order_id i reference_date."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Identyfikator zamówienia (może występować w wielu wersjach czasowych)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('trf_orders_scd1')
+                field: order_id
+      - name: customer_id
+        description: "Identyfikator klienta składającego zamówienie."
+      - name: order_status
+        description: "Status zamówienia w danej wersji."
+      - name: order_approved_at
+        description: "Data i czas zatwierdzenia płatności za zamówienie."
+      - name: order_delivered_carrier_date
+        description: "Data przekazania przesyłki przewoźnikowi."
+      - name: order_delivered_customer_date
+        description: "Data doręczenia przesyłki klientowi."
+      - name: order_estimated_delivery_date
+        description: "Przewidywana data dostawy zamówienia."
+      - name: reference_date
+        description: "Data referencyjna (dzień) odpowiadająca danej wersji rekordu."
+      - name: valid_from
+        description: "Data początku obowiązywania danej wersji rekordu."
+        data_tests:
+          - not_null
+      - name: valid_to
+        description: "Data końca obowiązywania danej wersji rekordu (NULL dla aktywnej wersji)."
+      - name: is_active
+        description: "Flaga określająca, czy dana wersja rekordu jest obecnie aktywna (valid_to IS NULL)."
+        data_tests:
+          - not_null
+
+  - name: trf_orders_scd2_uf
+    description: "Rozwinięta (unfolded) tabela SCD typu 2 z jednym wierszem na każdy dzień obowiązywania rekordu (reference_date)."
+    columns:
+      - name: order_id
+        description: "Identyfikator zamówienia."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('trf_orders_scd1')
+                field: order_id
+      - name: customer_id
+        description: "Identyfikator klienta składającego zamówienie."
+      - name: order_status
+        description: "Status zamówienia."
+      - name: order_approved_at
+        description: "Data i czas zatwierdzenia płatności za zamówienie."
+      - name: order_delivered_carrier_date
+        description: "Data przekazania przesyłki przewoźnikowi."
+      - name: order_delivered_customer_date
+        description: "Data doręczenia przesyłki klientowi."
+      - name: order_estimated_delivery_date
+        description: "Przewidywana data dostawy zamówienia."
+      - name: valid_from
+        description: "Data początku obowiązywania wersji rekordu."
+        data_tests:
+          - not_null
+      - name: valid_to
+        description: "Data końca obowiązywania wersji rekordu (NULL dla wersji aktualnej)."
+      - name: is_active
+        description: "Flaga określająca, czy wersja rekordu jest aktywna."
+        data_tests:
+          - not_null
+      - name: reference_date
+        description: "Konkretny dzień z zakresu obowiązywania rekordu (pomiędzy valid_from a valid_to)."
+        data_tests:
+          - not_null

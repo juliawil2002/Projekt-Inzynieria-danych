@@ -1,0 +1,7 @@
+sources:
+      - name: lab3
+        database: inzynieria-danych-513811
+        schema: Dataset1
+        tables:
+          - name: orders
+            identifier: Orders
